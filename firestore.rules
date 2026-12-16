@@ -1,0 +1,313 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Default-Deny Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Helper Primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'kobravalika9@gmail.com';
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // Validation Blueprints
+    function isValidAdminMember(data, adminUid) {
+      return data.keys().hasAll(['uid', 'email', 'addedBy', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'email', 'addedBy', 'createdAt'])
+        && data.uid is string && data.uid == adminUid && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+        && data.addedBy is string && data.addedBy.size() >= 1 && data.addedBy.size() <= 128
+        && data.createdAt is timestamp;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'email', 'displayName', 'role', 'plan',
+          'premiumRequested', 'visitCount', 'totalSecondsSpent',
+          'lastActiveAt', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'email', 'displayName', 'role', 'plan',
+          'premiumRequested', 'visitCount', 'totalSecondsSpent',
+          'lastActiveAt', 'createdAt', 'adminNotes'
+        ])
+        && data.uid is string && data.uid == userId && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+        && data.displayName is string && data.displayName.size() <= 120
+        && data.role in ['user', 'admin']
+        && data.plan in ['free', 'premium']
+        && data.premiumRequested is bool
+        && data.visitCount is int && data.visitCount >= 0 && data.visitCount <= 10000000
+        && data.totalSecondsSpent is int && data.totalSecondsSpent >= 0 && data.totalSecondsSpent <= 1000000000
+        && data.lastActiveAt is timestamp
+        && data.createdAt is timestamp
+        && (!('adminNotes' in data) || (data.adminNotes is string && data.adminNotes.size() <= 500));
+    }
+
+    function isValidUserSession(data) {
+      return data.keys().hasAll(['uid', 'dateISO', 'durationSeconds', 'lastPage', 'startedAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'dateISO', 'durationSeconds', 'lastPage', 'startedAt', 'updatedAt'])
+        && data.uid is string && isValidId(data.uid)
+        && data.dateISO is string && data.dateISO.size() == 10 && data.dateISO.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && data.durationSeconds is int && data.durationSeconds >= 0 && data.durationSeconds <= 86400
+        && data.lastPage is string && data.lastPage.size() >= 1 && data.lastPage.size() <= 40
+        && data.startedAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAiKnowledge(data) {
+      return data.keys().hasAll(['type', 'title', 'content', 'sourceUrl', 'category', 'active', 'createdByUid', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['type', 'title', 'content', 'sourceUrl', 'category', 'active', 'createdByUid', 'createdAt', 'updatedAt'])
+        && data.type in ['ai_instruction', 'opportunity_source', 'faq_fact']
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 180
+        && data.content is string && data.content.size() >= 2 && data.content.size() <= 4000
+        && data.sourceUrl is string && data.sourceUrl.size() <= 500
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 40
+        && data.active is bool
+        && data.createdByUid is string && isValidId(data.createdByUid)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCustomOpportunity(data) {
+      return data.keys().hasAll([
+          'titleKa', 'titleEn', 'descriptionKa', 'descriptionEn',
+          'organizer', 'organizerHandle', 'sourcePlatform', 'category',
+          'location', 'deadline', 'postedAt', 'imageUrl', 'sourceUrl',
+          'isFree', 'isOpenDoorDay', 'tags', 'createdByUid', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'titleKa', 'titleEn', 'descriptionKa', 'descriptionEn',
+          'organizer', 'organizerHandle', 'sourcePlatform', 'category',
+          'location', 'deadline', 'postedAt', 'imageUrl', 'sourceUrl',
+          'isFree', 'isOpenDoorDay', 'tags', 'createdByUid', 'createdAt'
+        ])
+        && data.titleKa is string && data.titleKa.size() >= 2 && data.titleKa.size() <= 240
+        && data.titleEn is string && data.titleEn.size() >= 2 && data.titleEn.size() <= 240
+        && data.descriptionKa is string && data.descriptionKa.size() >= 2 && data.descriptionKa.size() <= 2000
+        && data.descriptionEn is string && data.descriptionEn.size() >= 2 && data.descriptionEn.size() <= 2000
+        && data.organizer is string && data.organizer.size() >= 1 && data.organizer.size() <= 160
+        && data.organizerHandle is string && data.organizerHandle.size() <= 80
+        && data.sourcePlatform is string && data.sourcePlatform.size() >= 2 && data.sourcePlatform.size() <= 40
+        && data.category is string && data.category.size() >= 2 && data.category.size() <= 40
+        && data.location is string && data.location.size() >= 1 && data.location.size() <= 120
+        && data.deadline is string && data.deadline.size() == 10 && data.deadline.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && data.postedAt is string && data.postedAt.size() == 10 && data.postedAt.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && data.imageUrl is string && data.imageUrl.size() >= 1 && data.imageUrl.size() <= 500
+        && data.sourceUrl is string && data.sourceUrl.size() >= 1 && data.sourceUrl.size() <= 500
+        && data.isFree is bool
+        && data.isOpenDoorDay is bool
+        && data.tags is list && data.tags.size() <= 4 && (data.tags.size() == 0 || (data.tags[0] is string && data.tags[0].size() <= 40))
+        && data.createdByUid is string && isValidId(data.createdByUid)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidPremiumConfig(data) {
+      return data.keys().hasAll([
+          'mode', 'premiumPriceKa', 'premiumPriceEn',
+          'freeArchiveLimit', 'premiumArchiveLimit',
+          'promoBannerKa', 'promoBannerEn',
+          'enableMotivationLetters', 'enableDeadlineAlerts',
+          'enableExpandedArchive', 'enableMentorReview',
+          'updatedByUid', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'mode', 'premiumPriceKa', 'premiumPriceEn',
+          'freeArchiveLimit', 'premiumArchiveLimit',
+          'promoBannerKa', 'promoBannerEn',
+          'enableMotivationLetters', 'enableDeadlineAlerts',
+          'enableExpandedArchive', 'enableMentorReview',
+          'updatedByUid', 'updatedAt'
+        ])
+        && data.mode in ['standard', 'promo_free_all', 'waitlist_only']
+        && data.premiumPriceKa is string && data.premiumPriceKa.size() >= 1 && data.premiumPriceKa.size() <= 40
+        && data.premiumPriceEn is string && data.premiumPriceEn.size() >= 1 && data.premiumPriceEn.size() <= 40
+        && data.freeArchiveLimit is int && data.freeArchiveLimit >= 1 && data.freeArchiveLimit <= 500
+        && data.premiumArchiveLimit is int && data.premiumArchiveLimit >= 50 && data.premiumArchiveLimit <= 5000
+        && data.promoBannerKa is string && data.promoBannerKa.size() <= 300
+        && data.promoBannerEn is string && data.promoBannerEn.size() <= 300
+        && data.enableMotivationLetters is bool
+        && data.enableDeadlineAlerts is bool
+        && data.enableExpandedArchive is bool
+        && data.enableMentorReview is bool
+        && data.updatedByUid is string && isValidId(data.updatedByUid)
+        && data.updatedAt is timestamp;
+    }
+
+    // Connection test sentinel
+    match /test/connection {
+      allow get: if true;
+      allow list, write: if false;
+    }
+
+    // Co-admin registry
+    match /admins/{adminUid} {
+      allow get: if isValidId(adminUid) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(adminUid) && isAdmin()
+        && isValidAdminMember(incoming(), adminUid)
+        && incoming().addedBy == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(adminUid) && isAdmin();
+    }
+
+    // Registered users (PII strictly isolated to owner or admin)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().email == request.auth.token.email
+        && incoming().role == 'user'
+        && incoming().plan == 'free'
+        && incoming().visitCount == 1
+        && incoming().totalSecondsSpent == 0
+        && incoming().createdAt == request.time
+        && incoming().lastActiveAt == request.time
+        && !('adminNotes' in incoming());
+
+      allow update: if isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && (
+          (isOwner(userId)
+            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'premiumRequested', 'visitCount', 'totalSecondsSpent', 'lastActiveAt'])
+            && incoming().role == existing().role
+            && incoming().plan == existing().plan
+            && incoming().lastActiveAt == request.time
+            && incoming().visitCount >= existing().visitCount
+            && incoming().visitCount <= existing().visitCount + 1
+            && incoming().totalSecondsSpent >= existing().totalSecondsSpent
+            && incoming().totalSecondsSpent <= existing().totalSecondsSpent + 300)
+          ||
+          (isAdmin()
+            && incoming().diff(existing()).affectedKeys().hasOnly(['plan', 'role', 'adminNotes', 'premiumRequested']))
+        );
+
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    // Session duration & page analytics
+    match /user_sessions/{sessionId} {
+      allow get: if isValidId(sessionId) && (isAdmin() || (isVerifiedUser() && existing().uid == request.auth.uid));
+      allow list: if isAdmin() || (isVerifiedUser() && resource.data.uid == request.auth.uid);
+
+      allow create: if isValidId(sessionId)
+        && isVerifiedUser()
+        && isValidUserSession(incoming())
+        && incoming().uid == request.auth.uid
+        && incoming().startedAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(sessionId)
+        && isVerifiedUser()
+        && isValidUserSession(incoming())
+        && existing().uid == request.auth.uid
+        && incoming().uid == existing().uid
+        && incoming().dateISO == existing().dateISO
+        && incoming().startedAt == existing().startedAt
+        && incoming().updatedAt == request.time
+        && incoming().durationSeconds >= existing().durationSeconds
+        && incoming().durationSeconds <= existing().durationSeconds + 300
+        && incoming().diff(existing()).affectedKeys().hasOnly(['durationSeconds', 'lastPage', 'updatedAt']);
+
+      allow delete: if isValidId(sessionId) && isAdmin();
+    }
+
+    // Admin AI Knowledge Base & Sources
+    match /ai_knowledge/{entryId} {
+      allow get: if isValidId(entryId) && (isAdmin() || existing().active == true);
+      allow list: if isAdmin() || resource.data.active == true;
+
+      allow create: if isValidId(entryId)
+        && isAdmin()
+        && isValidAiKnowledge(incoming())
+        && incoming().createdByUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(entryId)
+        && isAdmin()
+        && isValidAiKnowledge(incoming())
+        && incoming().createdByUid == existing().createdByUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['type', 'title', 'content', 'sourceUrl', 'category', 'active', 'updatedAt']);
+
+      allow delete: if isValidId(entryId) && isAdmin();
+    }
+
+    // Admin-published opportunities in live Discover feed
+    match /custom_opportunities/{oppId} {
+      allow get: if isValidId(oppId);
+      allow list: if resource.data.deadline is string;
+
+      allow create: if isValidId(oppId)
+        && isAdmin()
+        && isValidCustomOpportunity(incoming())
+        && incoming().createdByUid == request.auth.uid
+        && incoming().createdAt == request.time;
+
+      allow update: if isValidId(oppId)
+        && isAdmin()
+        && isValidCustomOpportunity(incoming())
+        && incoming().createdByUid == existing().createdByUid
+        && incoming().createdAt == existing().createdAt;
+
+      allow delete: if isValidId(oppId) && isAdmin();
+    }
+
+    // Global Premium Config (doc id: 'premium')
+    match /app_config/{configId} {
+      allow get: if isValidId(configId) && configId == 'premium';
+      allow list: if isAdmin();
+
+      allow create: if isValidId(configId)
+        && configId == 'premium'
+        && isAdmin()
+        && isValidPremiumConfig(incoming())
+        && incoming().updatedByUid == request.auth.uid
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(configId)
+        && configId == 'premium'
+        && isAdmin()
+        && isValidPremiumConfig(incoming())
+        && incoming().updatedByUid == request.auth.uid
+        && incoming().updatedAt == request.time;
+
+      allow delete: if false;
+    }
+  }
+}

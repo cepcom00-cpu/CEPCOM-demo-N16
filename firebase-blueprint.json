@@ -1,0 +1,375 @@
+{
+  "entities": {
+    "AdminMember": {
+      "title": "AdminMember",
+      "description": "Authorized CEPCOM platform administrator.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "addedBy": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "addedBy", "createdAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Registered CEPCOM user profile, usage counters, and plan tier.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "role": {
+          "type": "string",
+          "enum": ["user", "admin"],
+          "maxLength": 16
+        },
+        "plan": {
+          "type": "string",
+          "enum": ["free", "premium"],
+          "maxLength": 16
+        },
+        "premiumRequested": {
+          "type": "boolean"
+        },
+        "visitCount": {
+          "type": "integer"
+        },
+        "totalSecondsSpent": {
+          "type": "integer"
+        },
+        "lastActiveAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "adminNotes": {
+          "type": "string",
+          "maxLength": 500
+        }
+      },
+      "required": [
+        "uid",
+        "email",
+        "displayName",
+        "role",
+        "plan",
+        "premiumRequested",
+        "visitCount",
+        "totalSecondsSpent",
+        "lastActiveAt",
+        "createdAt"
+      ]
+    },
+    "UserSession": {
+      "title": "UserSession",
+      "description": "Per-session engagement and duration log for authenticated users.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "dateISO": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "durationSeconds": {
+          "type": "integer"
+        },
+        "lastPage": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "startedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "dateISO", "durationSeconds", "lastPage", "startedAt", "updatedAt"]
+    },
+    "AiKnowledgeEntry": {
+      "title": "AiKnowledgeEntry",
+      "description": "Admin-supplied instructions, facts, and source links for the CEPCOM AI agent.",
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": ["ai_instruction", "opportunity_source", "faq_fact"],
+          "maxLength": 32
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 180
+        },
+        "content": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "sourceUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "category": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "createdByUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "type",
+        "title",
+        "content",
+        "sourceUrl",
+        "category",
+        "active",
+        "createdByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CustomOpportunity": {
+      "title": "CustomOpportunity",
+      "description": "Admin-published or AI-curated active opportunity visible in the Discover feed.",
+      "type": "object",
+      "properties": {
+        "titleKa": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "titleEn": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "descriptionKa": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "descriptionEn": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "organizer": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "organizerHandle": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "sourcePlatform": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "category": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "location": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "deadline": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "postedAt": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "imageUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "sourceUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "isFree": {
+          "type": "boolean"
+        },
+        "isOpenDoorDay": {
+          "type": "boolean"
+        },
+        "tags": {
+          "type": "array"
+        },
+        "createdByUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "titleKa",
+        "titleEn",
+        "descriptionKa",
+        "descriptionEn",
+        "organizer",
+        "organizerHandle",
+        "sourcePlatform",
+        "category",
+        "location",
+        "deadline",
+        "postedAt",
+        "imageUrl",
+        "sourceUrl",
+        "isFree",
+        "isOpenDoorDay",
+        "tags",
+        "createdByUid",
+        "createdAt"
+      ]
+    },
+    "PremiumConfig": {
+      "title": "PremiumConfig",
+      "description": "Global Premium version controls, pricing, archive limits, and feature flags.",
+      "type": "object",
+      "properties": {
+        "mode": {
+          "type": "string",
+          "enum": ["standard", "promo_free_all", "waitlist_only"],
+          "maxLength": 32
+        },
+        "premiumPriceKa": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "premiumPriceEn": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "freeArchiveLimit": {
+          "type": "integer"
+        },
+        "premiumArchiveLimit": {
+          "type": "integer"
+        },
+        "promoBannerKa": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "promoBannerEn": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "enableMotivationLetters": {
+          "type": "boolean"
+        },
+        "enableDeadlineAlerts": {
+          "type": "boolean"
+        },
+        "enableExpandedArchive": {
+          "type": "boolean"
+        },
+        "enableMentorReview": {
+          "type": "boolean"
+        },
+        "updatedByUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "mode",
+        "premiumPriceKa",
+        "premiumPriceEn",
+        "freeArchiveLimit",
+        "premiumArchiveLimit",
+        "promoBannerKa",
+        "promoBannerEn",
+        "enableMotivationLetters",
+        "enableDeadlineAlerts",
+        "enableExpandedArchive",
+        "enableMentorReview",
+        "updatedByUid",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminMember" },
+      "description": "Allowlisted admin UIDs managed by existing verified admins."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Registered student profiles with usage counters and admin-controlled plan status."
+    },
+    "/user_sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/UserSession" },
+      "description": "Per-session engagement and duration records."
+    },
+    "/ai_knowledge/{entryId}": {
+      "schema": { "$ref": "#/entities/AiKnowledgeEntry" },
+      "description": "Admin-fed AI instructions, facts, and source URLs."
+    },
+    "/custom_opportunities/{oppId}": {
+      "schema": { "$ref": "#/entities/CustomOpportunity" },
+      "description": "Admin-published opportunities synced into the Discover feed."
+    },
+    "/app_config/{configId}": {
+      "schema": { "$ref": "#/entities/PremiumConfig" },
+      "description": "Global Premium plan mode, pricing, limits, and feature flags (doc id: premium)."
+    }
+  }
+}

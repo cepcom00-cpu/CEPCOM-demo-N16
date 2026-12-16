@@ -92,4 +92,79 @@ export interface ChatMessage {
   timestamp: number;
 }
 
-export type AppPage = 'discover' | 'saved' | 'archive' | 'portfolio' | 'plans';
+export type AppPage = 'discover' | 'saved' | 'archive' | 'portfolio' | 'plans' | 'admin';
+
+export type UserRole = 'user' | 'admin';
+export type PlanTier = 'free' | 'premium';
+export type PremiumGateMode = 'standard' | 'promo_free_all' | 'waitlist_only';
+export type AiKnowledgeType = 'ai_instruction' | 'opportunity_source' | 'faq_fact';
+
+export interface UserProfileDoc {
+  uid: string;
+  email: string;
+  displayName: string;
+  role: UserRole;
+  plan: PlanTier;
+  premiumRequested: boolean;
+  visitCount: number;
+  totalSecondsSpent: number;
+  lastActiveAtMs: number;
+  createdAtMs: number;
+  adminNotes?: string;
+}
+
+export interface UserSessionDoc {
+  id: string;
+  uid: string;
+  dateISO: string;
+  durationSeconds: number;
+  lastPage: string;
+  startedAtMs: number;
+  updatedAtMs: number;
+}
+
+export interface AiKnowledgeEntry {
+  id: string;
+  type: AiKnowledgeType;
+  title: string;
+  content: string;
+  sourceUrl: string;
+  category: string;
+  active: boolean;
+  createdByUid: string;
+  createdAtMs: number;
+  updatedAtMs: number;
+}
+
+export interface AdminMemberDoc {
+  uid: string;
+  email: string;
+  addedBy: string;
+  createdAtMs: number;
+}
+
+export interface PremiumConfig {
+  mode: PremiumGateMode;
+  premiumPriceKa: string;
+  premiumPriceEn: string;
+  freeArchiveLimit: number;
+  premiumArchiveLimit: number;
+  promoBannerKa: string;
+  promoBannerEn: string;
+  enableMotivationLetters: boolean;
+  enableDeadlineAlerts: boolean;
+  enableExpandedArchive: boolean;
+  enableMentorReview: boolean;
+  updatedByUid?: string;
+  updatedAtMs?: number;
+}
+
+export interface SiteTelemetrySnapshot {
+  totalSiteVisits: number;
+  totalExternalRegistrations: number;
+  uniqueVisitors: number;
+  totalTrackedSeconds: number;
+  dailyStats: Record<string, { visits: number; seconds: number; registrations: number }>;
+  pageHits: Record<string, number>;
+}
+

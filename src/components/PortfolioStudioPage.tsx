@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { PORTFOLIO_30_QUESTIONS, TEXTS } from '../i18n.ts';
 import type {
+  AiKnowledgeEntry,
   ArchivePhoto,
   AuditAnswer,
   CaseStudyInput,
@@ -25,6 +26,7 @@ interface PortfolioStudioPageProps {
   lang: Lang;
   profile: PortfolioProfile;
   archivePhotos: ArchivePhoto[];
+  aiKnowledge?: AiKnowledgeEntry[];
   onProfileChange: (next: PortfolioProfile) => void;
 }
 
@@ -34,6 +36,7 @@ export function PortfolioStudioPage({
   lang,
   profile,
   archivePhotos,
+  aiKnowledge = [],
   onProfileChange,
 }: PortfolioStudioPageProps) {
   const t = TEXTS[lang];
@@ -101,6 +104,29 @@ export function PortfolioStudioPage({
     notes: p.notes,
   }));
 
+  const compileLocalPortfolioDraft = () => {
+    const studies = profile.caseStudies
+      .filter((cs) => cs.title || cs.problem || cs.measurableOutcome)
+      .map(
+        (cs, i) =>
+          `${i + 1}. ${cs.title || 'Project'}\n- Problem: ${cs.problem || '-'}\n- Role & Approach: ${cs.roleAndApproach || '-'}\n- Tools: ${cs.toolsUsed || '-'}\n- Measurable Outcome: ${cs.measurableOutcome || '-'}`
+      )
+      .join('\n\n');
+    const archiveLines = archivePhotos
+      .map((a, i) => `${i + 1}. ${a.title} (${a.category}, ${a.dateEarned || 'n/a'})`)
+      .join('\n');
+
+    return [
+      `${profile.fullName || (lang === 'ka' ? 'სტუდენტის პორტფოლიო' : 'Student Portfolio')} — ${profile.headline || ''}`,
+      `Target: ${profile.targetRole || '-'} | Education: ${profile.education || '-'}`,
+      `\n1. Intro / Bio\n${profile.shortBio || '-'}`,
+      `\n2. Featured Case Studies\n${studies || '-'}`,
+      `\n3. Skills & Tools\nSkills: ${profile.skills || '-'}\nTools: ${profile.tools || '-'}`,
+      `\n4. Proof & Archive Certificates\n${profile.awardsAndProof || '-'}\n${archiveLines}`,
+      `\n5. Contact & Links\nEmail: ${profile.email || '-'} | LinkedIn: ${profile.linkedinUrl || '-'} | Links: ${profile.githubOrLinks || '-'}`,
+    ].join('\n');
+  };
+
   const handleGeneratePortfolio = async () => {
     setIsLoading(true);
     setErrorMsg(null);
@@ -113,8 +139,19 @@ export function PortfolioStudioPage({
           lang,
           profile,
           archiveItems: compactArchivePayload,
+          aiKnowledge,
         }),
       });
+      const ct = res.headers.get('content-type') || '';
+      if (!ct.includes('application/json')) {
+        setGeneratedOutput(compileLocalPortfolioDraft());
+        setErrorMsg(
+          lang === 'ka'
+            ? 'შედგენილია თქვენი შეყვანილი მონაცემებით. AI-ით გასაუმჯობესებლად გაუშვით Node სერვერი GEMINI_API_KEY-ით.'
+            : 'Compiled directly from your entered profile fields. Run the Node server with GEMINI_API_KEY for AI polishing.'
+        );
+        return;
+      }
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Failed to generate portfolio');
       setGeneratedOutput(data.output || '');
@@ -139,8 +176,17 @@ export function PortfolioStudioPage({
           profile,
           archiveItems: compactArchivePayload,
           auditAnswers: answersArray,
+          aiKnowledge,
         }),
       });
+      const ct = res.headers.get('content-type') || '';
+      if (!ct.includes('application/json')) {
+        throw new Error(
+          lang === 'ka'
+            ? 'AI აუდიტისთვის საჭიროა Node სერვერის გაშვება (npm run dev) GEMINI_API_KEY-ით.'
+            : 'Running the Node server (npm run dev) with GEMINI_API_KEY is required for live AI audit.'
+        );
+      }
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Audit failed');
       setAuditOutput(data.output || '');
@@ -178,8 +224,17 @@ export function PortfolioStudioPage({
           archiveItems: compactArchivePayload,
           message: msg,
           history: nextHistory,
+          aiKnowledge,
         }),
       });
+      const ct = res.headers.get('content-type') || '';
+      if (!ct.includes('application/json')) {
+        throw new Error(
+          lang === 'ka'
+            ? 'AI ჩატისთვის საჭიროა Node სერვერის გაშვება (npm run dev) GEMINI_API_KEY-ით.'
+            : 'Running the Node server (npm run dev) with GEMINI_API_KEY is required for AI chat.'
+        );
+      }
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Chat failed');
       setChatHistory((prev) => [

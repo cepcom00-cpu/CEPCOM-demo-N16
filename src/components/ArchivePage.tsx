@@ -12,6 +12,7 @@ import {
 interface ArchivePageProps {
   lang: Lang;
   photos: ArchivePhoto[];
+  maxPhotos?: number;
   onPhotosChange: (next: ArchivePhoto[]) => void;
 }
 
@@ -23,9 +24,10 @@ const ARCHIVE_CATEGORIES = [
   { id: 'other', ka: 'სხვა', en: 'Other' },
 ];
 
-export function ArchivePage({ lang, photos, onPhotosChange }: ArchivePageProps) {
+export function ArchivePage({ lang, photos, maxPhotos, onPhotosChange }: ArchivePageProps) {
   const t = TEXTS[lang];
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const archiveLimit = maxPhotos ?? MAX_ARCHIVE_PHOTOS;
 
   const [selectedCategory, setSelectedCategory] = useState('certificate');
   const [dateEarned, setDateEarned] = useState(() => new Date().toISOString().slice(0, 10));
@@ -36,15 +38,19 @@ export function ArchivePage({ lang, photos, onPhotosChange }: ArchivePageProps) 
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [previewPhoto, setPreviewPhoto] = useState<ArchivePhoto | null>(null);
 
-  const remainingSlots = MAX_ARCHIVE_PHOTOS - photos.length;
-  const progressPct = Math.min(100, Math.round((photos.length / MAX_ARCHIVE_PHOTOS) * 100));
+  const remainingSlots = Math.max(0, archiveLimit - photos.length);
+  const progressPct = Math.min(100, Math.round((photos.length / Math.max(1, archiveLimit)) * 100));
 
   const processFiles = async (fileList: FileList | null) => {
     if (!fileList || fileList.length === 0) return;
     setErrorMsg(null);
 
-    if (photos.length >= MAX_ARCHIVE_PHOTOS) {
-      setErrorMsg(t.archiveLimitReached);
+    if (photos.length >= archiveLimit) {
+      setErrorMsg(
+        lang === 'ka'
+          ? `არქივის ლიმიტი (${archiveLimit} ფოტო) შევსებულია.`
+          : `Archive limit (${archiveLimit} photos) reached.`
+      );
       return;
     }
 
@@ -62,8 +68,8 @@ export function ArchivePage({ lang, photos, onPhotosChange }: ArchivePageProps) 
     if (imageFiles.length > remainingSlots) {
       setErrorMsg(
         lang === 'ka'
-          ? `დარჩენილია მხოლოდ ${remainingSlots} სლოტი (მაქს. 50 ფოტო). აიტვირთა პირველი ${allowedCount}.`
-          : `Only ${remainingSlots} slots remaining (max 50 photos). Uploaded the first ${allowedCount}.`
+          ? `დარჩენილია მხოლოდ ${remainingSlots} სლოტი (მაქს. ${archiveLimit} ფოტო). აიტვირთა პირველი ${allowedCount}.`
+          : `Only ${remainingSlots} slots remaining (max ${archiveLimit} photos). Uploaded the first ${allowedCount}.`
       );
     }
 
@@ -123,7 +129,7 @@ export function ArchivePage({ lang, photos, onPhotosChange }: ArchivePageProps) 
           <div className="flex items-center justify-between text-xs font-semibold text-slate-700">
             <span>{lang === 'ka' ? 'არქივის მოცულობა' : 'Archive Capacity'}</span>
             <span className="font-mono text-sky-700 tabular-nums">
-              {photos.length} / {MAX_ARCHIVE_PHOTOS}
+              {photos.length} / {archiveLimit}
             </span>
           </div>
           <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-white">
@@ -233,7 +239,7 @@ export function ArchivePage({ lang, photos, onPhotosChange }: ArchivePageProps) 
           <p className="mt-3 text-sm font-medium text-slate-700">{t.archiveDropHint}</p>
           <button
             type="button"
-            disabled={isUploading || photos.length >= MAX_ARCHIVE_PHOTOS}
+            disabled={isUploading || photos.length >= archiveLimit}
             onClick={() => fileInputRef.current?.click()}
             className="mt-4 inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-pink-500 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-pink-600 disabled:opacity-50 cursor-pointer"
           >

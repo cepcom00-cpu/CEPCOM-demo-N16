@@ -9,7 +9,13 @@ import {
   X,
 } from 'lucide-react';
 import { CATEGORY_LIST, TEXTS } from '../i18n.ts';
-import type { Lang, Opportunity, OpportunityCategory, SourcePlatform } from '../types.ts';
+import type {
+  AiKnowledgeEntry,
+  Lang,
+  Opportunity,
+  OpportunityCategory,
+  SourcePlatform,
+} from '../types.ts';
 import { OpportunityCard } from './OpportunityCard.tsx';
 
 interface DiscoverPageProps {
@@ -17,6 +23,7 @@ interface DiscoverPageProps {
   opportunities: Opportunity[];
   savedIds: string[];
   prunedCount: number;
+  aiKnowledge?: AiKnowledgeEntry[];
   onToggleSave: (id: string) => void;
   onUpdateOpportunities: (items: Opportunity[], prunedCount?: number) => void;
 }
@@ -41,6 +48,7 @@ export function DiscoverPage({
   opportunities,
   savedIds,
   prunedCount,
+  aiKnowledge = [],
   onToggleSave,
   onUpdateOpportunities,
 }: DiscoverPageProps) {
@@ -139,8 +147,20 @@ export function DiscoverPage({
           query: q,
           category: selectedCategory,
           lang,
+          aiKnowledge,
         }),
       });
+      const ct = res.headers.get('content-type') || '';
+      if (!ct.includes('application/json')) {
+        setAiSearchResults(null);
+        setSearchSources([]);
+        setStatusMessage(
+          lang === 'ka'
+            ? 'ლოკალური ძიება აქტიურია. AI-ით ახალი ვებსაიტების მოსაძებნად გაუშვით Node სერვერი GEMINI_API_KEY-ით.'
+            : 'Local catalog search is active. Run the Node server with GEMINI_API_KEY for live AI discovery.'
+        );
+        return;
+      }
       const data = await res.json();
       if (!res.ok) {
         throw new Error(data.error || 'AI search failed.');
@@ -179,8 +199,22 @@ export function DiscoverPage({
       const res = await fetch('/api/opportunities/renew', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(urlToParse ? { sourceUrl: urlToParse } : {}),
+        body: JSON.stringify(
+          urlToParse
+            ? { sourceUrl: urlToParse, aiKnowledge }
+            : { aiKnowledge }
+        ),
       });
+      const ct = res.headers.get('content-type') || '';
+      if (!ct.includes('application/json')) {
+        onUpdateOpportunities(opportunities, prunedCount);
+        setStatusMessage(
+          lang === 'ka'
+            ? 'ვადაგასული პოსტები შემოწმდა ლოკალურად. AI-ით ახალი ბმულების დასამატებლად გაუშვით Node სერვერი GEMINI_API_KEY-ით.'
+            : 'Local deadlines checked. Run the Node server with GEMINI_API_KEY to fetch new AI opportunities.'
+        );
+        return;
+      }
       const data = await res.json();
       if (!res.ok) {
         throw new Error(data.error || 'AI renewal failed.');

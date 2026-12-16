@@ -7,6 +7,7 @@ import {
   FolderArchive,
   Globe,
   Search,
+  ShieldCheck,
   Sparkles,
 } from 'lucide-react';
 import { REGISTRATION_URL, TEXTS } from '../i18n.ts';
@@ -18,6 +19,7 @@ interface LandingPageProps {
   onChangeLang: (lang: Lang) => void;
   deviceLangLabel: string;
   onCompleteRegistration: () => void;
+  onOpenAdmin: () => void;
 }
 
 export function LandingPage({
@@ -25,6 +27,7 @@ export function LandingPage({
   onChangeLang,
   deviceLangLabel,
   onCompleteRegistration,
+  onOpenAdmin,
 }: LandingPageProps) {
   const t = TEXTS[lang];
   const [registrationStarted, setRegistrationStarted] = useState(false);
@@ -63,7 +66,7 @@ export function LandingPage({
             className="flex items-center gap-2.5 text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0"
           >
             <img
-              src="/assets/aistudio/LOGO_6d7e4b32.png"
+              src="./assets/aistudio/LOGO_6d7e4b32.png"
               alt={t.brand}
               className="h-9 w-9 rounded-lg object-contain"
             />
@@ -206,7 +209,7 @@ export function LandingPage({
               <div className="lg:col-span-6">
                 <div className="relative aspect-[16/10] w-full overflow-hidden rounded-3xl border border-slate-200 bg-slate-50 shadow-sm lg:aspect-auto lg:h-full lg:min-h-[440px]">
                   <img
-                    src="/src/assets/images/hero_georgian_youth_1797360491872.jpg"
+                    src="./src/assets/images/hero_georgian_youth_1797360491872.jpg"
                     alt={lang === 'ka' ? 'ახალგაზრდები საქართველოში' : 'Georgian university students'}
                     referrerPolicy="no-referrer"
                     className="h-full w-full object-cover"
@@ -470,7 +473,7 @@ export function LandingPage({
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-4 text-sm text-slate-500 sm:flex-row sm:px-6">
           <div className="flex items-center gap-2.5">
             <img
-              src="/assets/aistudio/LOGO_6d7e4b32.png"
+              src="./assets/aistudio/LOGO_6d7e4b32.png"
               alt={t.brand}
               className="h-7 w-7 rounded object-contain"
             />
@@ -494,6 +497,14 @@ export function LandingPage({
               className="font-medium text-slate-600 hover:text-slate-900 cursor-pointer"
             >
               {lang === 'ka' ? 'English' : 'ქართული'}
+            </button>
+            <button
+              type="button"
+              onClick={onOpenAdmin}
+              className="inline-flex items-center gap-1 font-medium text-slate-400 hover:text-slate-700 cursor-pointer"
+            >
+              <ShieldCheck className="h-3.5 w-3.5" />
+              <span>Admin</span>
             </button>
           </div>
         </div>
